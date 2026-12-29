@@ -20,7 +20,7 @@ Only download media you own or have permission to save. Private, paid, DRM-prote
 Requirements: Docker with the Compose plugin. The bundled local environment starts PostgreSQL, Redis, RustFS, the API, worker, sweeper, web app, and Caddy.
 
 ```bash
-git clone <your-fork-or-repository-url> latch
+git clone https://github.com/maplerichie/latch.git latch
 cd latch
 cp .env.example .env
 docker compose up --build -d
