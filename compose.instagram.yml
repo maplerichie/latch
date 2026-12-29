@@ -1,0 +1,11 @@
+services:
+  api:
+    environment:
+      INSTAGRAM_COOKIE_FILE: /run/secrets/instagram-cookies
+    volumes:
+      - ./infra/secrets/instagram-cookies.txt:/run/secrets/instagram-cookies:ro
+  worker:
+    environment:
+      INSTAGRAM_COOKIE_FILE: /run/secrets/instagram-cookies
+    volumes:
+      - ./infra/secrets/instagram-cookies.txt:/run/secrets/instagram-cookies:ro

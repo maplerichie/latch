@@ -1,0 +1,7 @@
+{$DOMAIN::80}
+
+encode zstd gzip
+
+reverse_proxy /api/* api:8000
+reverse_proxy /latch-downloads/* rustfs:9000
+reverse_proxy web:3000

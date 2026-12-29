@@ -1,0 +1,13 @@
+{
+  "name": "latch-social-downloader",
+  "private": true,
+  "workspaces": ["apps/web"],
+  "scripts": {
+    "dev": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build",
+    "test": "npm --prefix apps/web run test",
+    "test:api": "PYTHONPATH=apps/api:apps/worker pytest apps/api/tests",
+    "typecheck": "npm --prefix apps/web run typecheck",
+    "generate:api": "PYTHONPATH=apps/api:apps/worker .venv/bin/python apps/api/scripts/export_openapi.py && npm --prefix apps/web run generate:api"
+  }
+}
