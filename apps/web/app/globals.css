@@ -113,11 +113,13 @@ main:not(.has-media) .inspect-button:focus-visible { outline-color: var(--ink); 
 .home-faq details[open] summary::after { content: "−"; }
 .home-faq details p { max-width: 62ch; margin: -4px 0 24px; color: var(--slate); font-size: 14px; line-height: 1.7; }
 .ad-slot { width: 100%; margin: 24px auto 0; padding: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
-main:not(.has-media) > .ad-slot { width: min(1116px, calc(100% - 64px)); margin-bottom: 64px; }
+main:not(.has-media) > .ad-slot { width: min(1116px, calc(100% - 64px)); margin-top: 32px; margin-bottom: 0; }
 .ad-label { display: block; margin-bottom: 8px; color: var(--slate); font-size: 10px; }
 .ad-slot.ad-placeholder { min-height: 96px; padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--slate); display: grid; place-items: center; font-size: 14px; }
 .adsbygoogle { display: block; min-height: 90px; }
-.job-section .ad-slot, .account-inner .ad-slot { margin-top: 20px; }
+.has-media > .ad-download { width: min(1080px, 100%); }
+.has-media > .ad-processing { width: min(780px, 100%); }
+.account-inner .ad-slot { margin-top: 20px; }
 
 .has-media .hero { max-width: none; padding-top: 20px; }
 .has-media .paste-form { box-shadow: none; }
@@ -314,7 +316,7 @@ footer nav { margin-left: auto; display: flex; gap: 22px; font-size: 12px; }
   .support-platform:last-child { grid-column: 1 / -1; }
   .home-faq { width: calc(100% - 40px); margin-top: 54px; padding: 48px 0 60px; gap: 28px; }
   .home-faq summary { font-size: 15px; }
-  main:not(.has-media) > .ad-slot { width: calc(100% - 40px); margin-bottom: 48px; }
+  main:not(.has-media) > .ad-slot { width: calc(100% - 40px); margin-top: 24px; margin-bottom: 0; }
   .playlist-picker .image-picker-heading { flex-direction:column; }
   .result-section, .job-section { margin-bottom: 50px; }
   .media-pane { padding: 18px; }

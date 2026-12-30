@@ -1,8 +1,7 @@
 "use client";
 
 import { formatBytes } from "@/lib/api";
-import { AdSlot } from "@/components/AdSlot";
-import type { AdsConfig, Job } from "@/lib/types";
+import type { Job } from "@/lib/types";
 
 const labels: Record<Job["status"], string> = {
   queued: "Download queued",
@@ -15,7 +14,7 @@ const labels: Record<Job["status"], string> = {
   expired: "This file has expired",
 };
 
-export function JobView({ job, ads, onReset }: { job: Job; ads: AdsConfig; onReset: () => void }) {
+export function JobView({ job, onReset }: { job: Job; onReset: () => void }) {
   const active = ["queued", "downloading", "processing", "uploading"].includes(job.status);
   return (
     <section className={`job-section status-${job.status}`} aria-live="polite">
@@ -46,7 +45,6 @@ export function JobView({ job, ads, onReset }: { job: Job; ads: AdsConfig; onRes
         </div>
       )}
       {job.status === "expired" && <button className="button secondary" onClick={onReset}>Inspect the link again</button>}
-      {active && <AdSlot placement="processing" config={ads} />}
       <div className="job-actions">
         {job.status === "ready" && <button className="text-button" onClick={onReset}>Download another</button>}
       </div>

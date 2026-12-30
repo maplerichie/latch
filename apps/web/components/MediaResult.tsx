@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { CaptionPanel } from "@/components/CaptionPanel";
-import { AdSlot } from "@/components/AdSlot";
 import { formatBytes, formatDuration } from "@/lib/api";
-import type { AdsConfig, Inspection, Mode, Quality } from "@/lib/types";
+import type { Inspection, Mode, Quality } from "@/lib/types";
 
 const platformNames: Record<Inspection["platform"], string> = {
   youtube: "YouTube",
@@ -18,13 +17,11 @@ const platformNames: Record<Inspection["platform"], string> = {
 
 export function MediaResult({
   inspection,
-  ads,
   availableCredits,
   busy,
   onDownload,
 }: {
   inspection: Inspection;
-  ads: AdsConfig;
   availableCredits: number | null;
   busy: boolean;
   onDownload: (mode: Mode, quality: Quality, assetIds: string[]) => void;
@@ -205,7 +202,6 @@ export function MediaResult({
           <p className="rights-note">Permission required. Failed jobs refund automatically.</p>
         </div>}
       </div>
-      <AdSlot placement="download" config={ads} />
     </section>
   );
 }

@@ -20,11 +20,13 @@ test("configured AdSense units appear at each workflow placement", async ({ page
   await enableAds(page);
   await page.goto("/");
   await expect(page.locator('[data-ad-placement="home"]')).toBeVisible();
+  await expect(page.locator('.hero + [data-ad-placement="home"]')).toBeVisible();
   await expect(page.locator('[data-ad-placement="home"] ins')).toHaveAttribute("data-ad-slot", "home-slot");
 
   await page.getByLabel("Media link").fill("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
   await page.getByRole("button", { name: "Get media" }).click();
   await expect(page.locator("#result-heading")).toBeVisible();
+  await expect(page.locator('.hero + [data-ad-placement="download"]')).toBeVisible();
   await expect(page.locator('[data-ad-placement="download"] ins')).toHaveAttribute("data-ad-slot", "download-slot");
   const inspectionId = await page.evaluate(() => JSON.parse(sessionStorage.getItem("latch-draft") || "{}").id);
   const queuedJob = {
@@ -51,9 +53,11 @@ test("configured AdSense units appear at each workflow placement", async ({ page
   await dialog.getByLabel("Email address").fill(`ads-${crypto.randomUUID()}@example.com`);
   await dialog.getByLabel("Password").fill("correct-horse-42");
   await dialog.getByRole("button", { name: "Create free account" }).click();
+  await expect(page.locator('.hero + [data-ad-placement="processing"]')).toBeVisible();
   await expect(page.locator('[data-ad-placement="processing"] ins')).toHaveAttribute("data-ad-slot", "processing-slot");
 
   await page.locator(".account-button").click();
+  await expect(page.locator(':is(.history-list, .empty-history) + [data-ad-placement="history"]')).toBeVisible();
   await expect(page.locator('[data-ad-placement="history"] ins')).toHaveAttribute("data-ad-slot", "history-slot");
 });
 
@@ -65,6 +69,7 @@ test("disabled ads render a local placeholder and no third-party script", async 
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.locator(".ad-slot")).toHaveCount(1);
   await expect(page.locator(".ad-slot")).toHaveText("Advertise here");
+  await expect(page.locator('.hero + [data-ad-placement="home"]')).toBeVisible();
   await expect(page.locator(".adsbygoogle")).toHaveCount(0);
   expect(adRequests).toEqual([]);
 });

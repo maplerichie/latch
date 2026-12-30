@@ -220,6 +220,10 @@ export function Home() {
           </div>
         </section>
 
+        {job && ["queued", "downloading", "processing", "uploading"].includes(job.status) && <AdSlot placement="processing" config={ads} />}
+        {!job && inspection && <AdSlot placement="download" config={ads} />}
+        {!inspection && !job && <AdSlot placement="home" config={ads} />}
+
         {!inspection && !job && (
           <section className="support-section" aria-labelledby="support-heading">
             <div className="support-intro">
@@ -254,12 +258,9 @@ export function Home() {
             </div>
           </section>
         )}
-        {!inspection && !job && <AdSlot placement="home" config={ads} />}
-
-        {job ? <JobView job={job} ads={ads} onReset={reset} /> : inspection && (
+        {job ? <JobView job={job} onReset={reset} /> : inspection && (
           <MediaResult
             key={inspection.id}
-            ads={ads}
             inspection={inspection}
             availableCredits={user ? credits?.available ?? null : null}
             busy={busy}
