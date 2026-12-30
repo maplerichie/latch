@@ -6,7 +6,13 @@ RUN npm ci
 
 FROM node:22-alpine AS build
 WORKDIR /app
+ARG PUBLIC_ORIGIN=http://localhost:8080
+ARG API_INTERNAL_URL=http://api:8000
+ARG S3_INTERNAL_URL=http://rustfs:9000
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV PUBLIC_ORIGIN=${PUBLIC_ORIGIN}
+ENV API_INTERNAL_URL=${API_INTERNAL_URL}
+ENV S3_INTERNAL_URL=${S3_INTERNAL_URL}
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
 COPY apps/web ./apps/web

@@ -17,6 +17,7 @@ data/test-*/
 data/live-*/
 data/smoke-*/
 data/captures/
+data/real-validation/
 data/scratch/*
 data/files/*
 !data/files/.gitkeep

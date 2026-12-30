@@ -30,26 +30,41 @@ export function MediaResult({
   onDownload: (mode: Mode, quality: Quality, assetIds: string[]) => void;
 }) {
   const isText = inspection.media_type === "text";
+  const isPlaylist = inspection.media_type === "playlist";
   const images = useMemo(() => inspection.assets.filter((asset) => asset.kind === "image"), [inspection]);
   const videos = useMemo(() => inspection.assets.filter((asset) => asset.kind === "video"), [inspection]);
   const [mode, setMode] = useState<Mode>(inspection.options.video ? "video" : "images");
   const [quality, setQuality] = useState<Quality>("full_hd");
   const [selectedImages, setSelectedImages] = useState<string[]>(images.map((asset) => asset.id));
   const [selectedVideo, setSelectedVideo] = useState(videos[0]?.id || "");
+  const [selectedPlaylist, setSelectedPlaylist] = useState<string[]>(videos.map((asset) => asset.id));
 
   const activeOptions = selectedVideo && mode !== "images"
     ? videos.find((asset) => asset.id === selectedVideo)?.options || inspection.options
     : inspection.options;
   const chosenImages = images.filter((asset) => selectedImages.includes(asset.id));
+  const chosenVideos = isPlaylist
+    ? videos.filter((asset) => selectedPlaylist.includes(asset.id))
+    : videos.filter((asset) => asset.id === selectedVideo);
   const imageBytes = chosenImages.reduce((sum, asset) => sum + asset.size_bytes, 0);
   const imageQuote = Math.ceil(2 + chosenImages.length * 0.5 + imageBytes / 1_000_000_000);
+  const mediaOption = mode === "video" ? activeOptions.video?.[quality] : activeOptions.audio?.highest;
+  const mediaBytes = chosenVideos.length > 0 ? chosenVideos.reduce((sum, asset) => {
+    const item = mode === "video" ? asset.options?.video?.[quality] : asset.options?.audio?.highest;
+    return sum + (item?.estimated_bytes || 0);
+  }, 0) : mediaOption?.estimated_bytes || 0;
+  const mediaQuote = chosenVideos.length > 0 ? chosenVideos.reduce((sum, asset) => {
+    const item = mode === "video" ? asset.options?.video?.[quality] : asset.options?.audio?.highest;
+    return sum + (item?.quote || 0);
+  }, 0) : mediaOption?.quote || 0;
   const option = mode === "images"
     ? { quote: imageQuote, estimated_bytes: imageBytes, container: chosenImages.length === 1 ? chosenImages[0]?.extension || "jpg" : "zip" }
-    : mode === "video"
-      ? activeOptions.video?.[quality]
-      : activeOptions.audio?.highest;
-  const assetIds = mode === "images" ? selectedImages : selectedVideo ? [selectedVideo] : [];
+    : mediaOption
+      ? { ...mediaOption, quote: mediaQuote, estimated_bytes: mediaBytes, container: chosenVideos.length > 1 ? "zip" : mediaOption.container }
+      : undefined;
+  const assetIds = mode === "images" ? selectedImages : isPlaylist ? selectedPlaylist : selectedVideo ? [selectedVideo] : [];
   const insufficient = availableCredits !== null && option !== undefined && availableCredits < option.quote;
+  const selectedDuration = chosenVideos.reduce((sum, asset) => sum + (asset.duration_seconds || 0), 0);
 
   function toggleImage(id: string) {
     setSelectedImages((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
@@ -73,7 +88,7 @@ export function MediaResult({
           <div className="media-copy">
             <span className="platform-badge">{platformNames[inspection.platform]}</span>
             <h2 id="result-heading" tabIndex={-1}>{inspection.title}</h2>
-            <p>{isText ? "Text-only post" : <>{formatDuration(inspection.duration_seconds)} <span>·</span> Original source</>}</p>
+            <p>{isText ? "Text-only post" : <>{formatDuration(isPlaylist ? selectedDuration : inspection.duration_seconds)} <span>·</span> {isPlaylist ? `${videos.length} playlist videos` : "Original source"}</>}</p>
           </div>
           <CaptionPanel caption={inspection.caption} defaultOpen={isText} />
           {isText && <p className="text-only-note">No downloadable media found. This text is free to copy.</p>}
@@ -86,7 +101,7 @@ export function MediaResult({
             {inspection.options.images && <button role="tab" aria-selected={mode === "images"} onClick={() => setMode("images")}>Images <span>{images.length}</span></button>}
           </div>
 
-          {videos.length > 0 && mode !== "images" && (
+          {videos.length > 0 && mode !== "images" && !isPlaylist && (
             <label className="select-label" htmlFor="video-item">Video item
               <select id="video-item" value={selectedVideo} onChange={(event) => setSelectedVideo(event.target.value)}>
                 {videos.map((asset) => <option key={asset.id} value={asset.id}>Item {asset.position} · {formatDuration(asset.duration_seconds)}</option>)}
@@ -94,6 +109,40 @@ export function MediaResult({
             </label>
           )}
 
+          {isPlaylist && videos.length > 0 && mode !== "images" && (
+            <div className="playlist-picker">
+              <div className="image-picker-heading">
+                <span>Select playlist videos · {selectedPlaylist.length} of {videos.length}</span>
+                <div className="playlist-picker-actions">
+                  <button type="button" onClick={() => setSelectedPlaylist(videos.map((asset) => asset.id))}>Select all</button>
+                  <button type="button" onClick={() => setSelectedPlaylist([])}>Clear</button>
+                </div>
+              </div>
+              <ol className="playlist-items">
+                {videos.map((asset) => {
+                  const item = mode === "video" ? asset.options?.video?.[quality] : asset.options?.audio?.highest;
+                  return (
+                    <li key={asset.id}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={selectedPlaylist.includes(asset.id)}
+                          onChange={() => setSelectedPlaylist((current) => current.includes(asset.id)
+                            ? current.filter((id) => id !== asset.id)
+                            : [...current, asset.id])}
+                        />
+                        <span className="playlist-item-copy">
+                          <strong>{asset.position}. {asset.title || `Video ${asset.position}`}</strong>
+                          <small>{formatDuration(asset.duration_seconds)} · {item?.quote || 0} credits</small>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ol>
+              {selectedPlaylist.length === 0 && <p className="form-error">Select at least one playlist video.</p>}
+            </div>
+          )}
           {mode === "video" && (
             <fieldset className="quality-options">
               <legend>Quality</legend>
@@ -148,7 +197,7 @@ export function MediaResult({
           {insufficient && <p className="insufficient" role="alert">You have {availableCredits} credits available. This job needs {option?.quote}.</p>}
           <button
             className="button primary download-button"
-            disabled={busy || !option || (mode === "images" && selectedImages.length === 0) || insufficient}
+            disabled={busy || !option || (mode === "images" && selectedImages.length === 0) || (isPlaylist && mode !== "images" && selectedPlaylist.length === 0) || insufficient}
             onClick={() => option && onDownload(mode, mode === "audio" ? "highest" : quality, assetIds)}
           >
             {busy ? "Starting download…" : availableCredits === null ? `Sign up & download · ${option?.quote || 0} credits` : `Download now · ${option?.quote || 0} credits`}

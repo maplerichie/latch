@@ -40,6 +40,10 @@ export type Overview = {
     credits_used: number;
     stored_files: number;
     stored_bytes: number;
+    disk_scope: "storage" | "scratch";
+    disk_total_bytes: number | null;
+    disk_used_bytes: number | null;
+    disk_free_bytes: number | null;
     queue_depth: number;
     worker_count: number;
     period_jobs: number;

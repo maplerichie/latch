@@ -23,7 +23,7 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: "API_INTERNAL_URL=http://127.0.0.1:8011 npm run dev -- -p 3001",
+      command: "PUBLIC_ORIGIN=http://localhost:3001 API_INTERNAL_URL=http://127.0.0.1:8011 npm run dev -- -p 3001",
       url: "http://127.0.0.1:3001",
       reuseExistingServer: false,
       timeout: 60_000,

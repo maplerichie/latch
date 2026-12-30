@@ -15,7 +15,7 @@ const labels: Record<Job["status"], string> = {
   expired: "This file has expired",
 };
 
-export function JobView({ job, ads, onCancel, onReset }: { job: Job; ads: AdsConfig; onCancel: () => void; onReset: () => void }) {
+export function JobView({ job, ads, onReset }: { job: Job; ads: AdsConfig; onReset: () => void }) {
   const active = ["queued", "downloading", "processing", "uploading"].includes(job.status);
   return (
     <section className={`job-section status-${job.status}`} aria-live="polite">
@@ -48,7 +48,6 @@ export function JobView({ job, ads, onCancel, onReset }: { job: Job; ads: AdsCon
       {job.status === "expired" && <button className="button secondary" onClick={onReset}>Inspect the link again</button>}
       {active && <AdSlot placement="processing" config={ads} />}
       <div className="job-actions">
-        {["queued", "downloading"].includes(job.status) && <button className="text-button" onClick={onCancel}>Cancel and refund</button>}
         {job.status === "ready" && <button className="text-button" onClick={onReset}>Download another</button>}
       </div>
     </section>

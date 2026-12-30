@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     session_ttl_days: int = 30
     inspection_ttl_seconds: int = 60 * 60
     max_carousel_items: int = 50
+    max_playlist_items: int = 25
     instagram_cookie_file: str = ""
     worker_timeout_seconds: int = 2 * 60 * 60
     worker_scratch_path: str = "./data/scratch"

@@ -32,6 +32,38 @@ def inspection_fixture(raw_url: str) -> InspectionData:
             options={"images": image_options(assets)},
             assets=assets,
         )
+    if route.content_hint == "playlist":
+        assets = []
+        for index, duration in enumerate((60.0, 120.0, 180.0), start=1):
+            options = {
+                "duration_seconds": duration,
+                "video": {
+                    "full_hd": {"quote": video_quote(duration, 1080, 40_000_000), "estimated_bytes": 40_000_000, "height": 1080, "container": "mp4"},
+                    "highest": {"quote": video_quote(duration, 2160, 80_000_000), "estimated_bytes": 80_000_000, "height": 2160, "container": "mp4"},
+                },
+                "audio": {"highest": {"quote": audio_quote(duration, 2_000_000), "estimated_bytes": 2_000_000, "container": "m4a"}},
+            }
+            assets.append({
+                "id": f"playlist-{index}",
+                "kind": "video",
+                "position": index,
+                "title": f"Open movie fixture {index}",
+                "duration_seconds": duration,
+                "size_bytes": 40_000_000,
+                "options": options,
+            })
+        return InspectionData(
+            canonical_url=route.canonical_url,
+            platform=route.platform,
+            engine="yt-dlp",
+            media_type="playlist",
+            title="Open movie playlist fixture",
+            caption="Three public-domain movie fixtures.",
+            thumbnail=None,
+            duration_seconds=360.0,
+            options=assets[0]["options"],
+            assets=assets,
+        )
     duration = 600.0
     options = {
         "duration_seconds": duration,
@@ -70,6 +102,15 @@ def download_video_fixture(job: DownloadJob, directory: Path, selected_assets: l
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", "-y", str(output),
         ]
     subprocess.run(command, check=True, timeout=30, capture_output=True)
+    if len(selected_assets) > 1:
+        payload = output.read_bytes()
+        paths = []
+        for index, asset in enumerate(selected_assets, start=1):
+            path = directory / f"{index:02d}-{safe_filename(str(asset.get('label') or asset['id']))}{output.suffix}"
+            path.write_bytes(payload)
+            paths.append(path)
+        output.unlink()
+        return make_zip(paths, directory, "latch-playlist.zip")
     return output
 
 

@@ -109,6 +109,7 @@ test("superusers can review operations, manage accounts, and inspect audited act
   await expect(jobRow).toHaveCount(1);
   await expect(jobRow.getByText(`#${createdJob.id.slice(0, 8)}`, { exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Reserved credits", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Cancel/ })).toHaveCount(0);
   await jobRow.getByRole("button", { name: "Details", exact: true }).click();
   const jobDetails = page.getByRole("dialog");
   await expect(jobDetails.getByRole("heading", { name: inspection.title })).toBeVisible();
@@ -118,6 +119,12 @@ test("superusers can review operations, manage accounts, and inspect audited act
   await expect(jobDetails.getByText("100%", { exact: true })).toBeVisible();
   await expect(jobDetails.getByText(`${createdJob.quote} credits`, { exact: true })).toBeVisible();
   await jobDetails.getByRole("button", { name: "Close job details" }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(jobRow).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
+  expect(await jobRow.locator(".job-primary strong").evaluate((element) => getComputedStyle(element).overflowWrap)).toBe("anywhere");
+  expect(await jobRow.locator(".account-email").evaluate((element) => getComputedStyle(element).whiteSpace)).toBe("normal");
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.reload({ waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Download activity" })).toBeVisible();
 

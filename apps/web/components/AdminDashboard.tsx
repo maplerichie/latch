@@ -19,7 +19,7 @@ import type {
 import type { User } from "@/lib/types";
 
 type Tab = "overview" | "accounts" | "jobs" | "audit";
-type PendingAction = { kind: "account"; account: Account; action: AccountAction } | { kind: "job"; job: AdminJob };
+type PendingAction = { account: Account; action: AccountAction };
 const tabs: Tab[] = ["overview", "accounts", "jobs", "audit"];
 const actionLabels: Record<AccountAction, string> = {
   suspend: "Suspend account",
@@ -200,7 +200,7 @@ export function AdminDashboard() {
   function openAccountAction(account: Account, action: AccountAction) {
     detailDialog.current?.close();
     setDetail(null);
-    setPendingAction({ kind: "account", account, action });
+    setPendingAction({ account, action });
     setReason("");
     setError("");
     showDialog(actionDialog);
@@ -212,31 +212,17 @@ export function AdminDashboard() {
     showDialog(jobDialog);
   }
 
-  function openJobAction(job: AdminJob) {
-    jobDialog.current?.close();
-    setSelectedJob(null);
-    setPendingAction({ kind: "job", job });
-    setReason("");
-    setError("");
-    showDialog(actionDialog);
-  }
-
   async function performAction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!pendingAction) return;
     setBusy(true);
     setError("");
     try {
-      const result = pendingAction.kind === "account"
-        ? await api<{ message: string }>(`/admin/accounts/${pendingAction.account.id}/actions`, {
-            method: "POST",
-            body: JSON.stringify({ action: pendingAction.action, reason }),
-          })
-        : await api<{ message: string }>(`/admin/jobs/${pendingAction.job.id}/cancel`, {
-            method: "POST",
-            body: JSON.stringify({ reason }),
-          });
-      const revokedOwnSessions = pendingAction.kind === "account" && pendingAction.action === "revoke_sessions" && pendingAction.account.id === user?.id;
+      const result = await api<{ message: string }>(`/admin/accounts/${pendingAction.account.id}/actions`, {
+        method: "POST",
+        body: JSON.stringify({ action: pendingAction.action, reason }),
+      });
+      const revokedOwnSessions = pendingAction.action === "revoke_sessions" && pendingAction.account.id === user?.id;
       if (revokedOwnSessions) {
         actionDialog.current?.close();
         setPendingAction(null);
@@ -279,8 +265,8 @@ function navigateTabs(event: ReactKeyboardEvent<HTMLDivElement>) {
     document.getElementById(`${tabs[next]}-tab`)?.focus();
   }
 
-  const pendingTitle = pendingAction?.kind === "account" ? actionLabels[pendingAction.action] : "Cancel job";
-  const pendingTarget = pendingAction?.kind === "account" ? pendingAction.account.email : pendingAction?.job.title;
+  const pendingTitle = pendingAction ? actionLabels[pendingAction.action] : "";
+  const pendingTarget = pendingAction?.account.email;
 
   return (
     <div className="dash-page">
@@ -331,16 +317,16 @@ function navigateTabs(event: ReactKeyboardEvent<HTMLDivElement>) {
                 </form>
                 <div className="account-table-wrap" tabIndex={0} role="region" aria-label="Account table">
                   <table className="account-table">
-                    <thead><tr><th>Account</th><th>Status</th><th>Available</th><th>Jobs</th><th>Sessions</th><th>Last activity</th><th aria-label="Actions" /></tr></thead>
+                    <thead><tr><th>Account</th><th>Status</th><th>Available</th><th>Jobs</th><th>Sessions</th><th>Last activity</th><th><span className="sr-only">Actions</span></th></tr></thead>
                     <tbody>{accountData?.accounts.map((account) => (
                       <tr key={account.id}>
-                        <td><strong>{account.email}</strong><span>Joined {dateFormat.format(new Date(account.created_at))}</span></td>
-                        <td><span className={`account-status ${account.is_suspended ? "suspended" : account.verified ? "verified" : "pending"}`}>{account.is_suspended ? "Suspended" : account.verified ? "Verified" : "Pending"}</span>{account.is_superuser && <small>Superuser</small>}</td>
-                        <td><strong>{account.available.toLocaleString()}</strong><span>{account.reserved} reserved</span></td>
-                        <td>{account.job_count}<span>{account.credits_used} credits used</span></td>
-                        <td>{account.session_count}</td>
-                        <td>{account.last_job_at ? dateFormat.format(new Date(account.last_job_at)) : "No jobs"}</td>
-                        <td className="row-actions"><button type="button" className="adjust-button" onClick={() => openDetail(account)} disabled={detailLoading === account.id}>{detailLoading === account.id ? "Loading…" : "Manage"}</button><button type="button" className="adjust-button" onClick={() => openAdjustment(account)} aria-label={`Adjust credits for ${account.email}`}>Adjust</button></td>
+                        <td data-label="Account"><strong>{account.email}</strong><span>Joined {dateFormat.format(new Date(account.created_at))}</span></td>
+                        <td data-label="Status"><span className={`account-status ${account.is_suspended ? "suspended" : account.verified ? "verified" : "pending"}`}>{account.is_suspended ? "Suspended" : account.verified ? "Verified" : "Pending"}</span>{account.is_superuser && <small>Superuser</small>}</td>
+                        <td data-label="Available"><strong>{account.available.toLocaleString()}</strong><span>{account.reserved} reserved</span></td>
+                        <td data-label="Jobs">{account.job_count}<span>{account.credits_used} credits used</span></td>
+                        <td data-label="Sessions">{account.session_count}</td>
+                        <td data-label="Last activity">{account.last_job_at ? dateFormat.format(new Date(account.last_job_at)) : "No jobs"}</td>
+                        <td className="row-actions" data-label="Actions"><button type="button" className="adjust-button" onClick={() => openDetail(account)} disabled={detailLoading === account.id}>{detailLoading === account.id ? "Loading…" : "Manage"}</button><button type="button" className="adjust-button" onClick={() => openAdjustment(account)} aria-label={`Adjust credits for ${account.email}`}>Adjust</button></td>
                       </tr>
                     ))}</tbody>
                   </table>
@@ -361,16 +347,16 @@ function navigateTabs(event: ReactKeyboardEvent<HTMLDivElement>) {
                 </form>
                 <div className="account-table-wrap" tabIndex={0} role="region" aria-label="Job table">
                   <table className="account-table job-table">
-                    <thead><tr><th>Job</th><th>Account</th><th>Status</th><th>Format</th><th>Reserved credits</th><th>Created</th><th aria-label="Actions" /></tr></thead>
+                    <thead><tr><th>Job</th><th>Account</th><th>Status</th><th>Format</th><th>Reserved credits</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
                     <tbody>{jobData?.jobs.map((job) => (
                       <tr key={job.id}>
-                        <td className="job-primary"><strong>{job.title}</strong><span className="job-meta"><code>#{job.id.slice(0, 8)}</code><span>{label(job.platform)}</span>{job.size_bytes > 0 && <span>{formatBytes(job.size_bytes)}</span>}</span></td>
-                        <td><span className="account-email" title={job.user_email}>{job.user_email}</span></td>
-                        <td><span className={`job-status ${job.status}`}>{label(job.status)}</span>{job.error_code && <small>{label(job.error_code)}</small>}</td>
-                        <td>{label(job.mode)}<span>{label(job.quality)}</span></td>
-                        <td className="credit-cell"><strong>{job.quote}</strong><span>credits</span></td>
-                        <td><time dateTime={job.created_at} title={dateTimeFormat.format(new Date(job.created_at))}>{formatAge(job.created_at)}</time><span>{dateFormat.format(new Date(job.created_at))}</span></td>
-                        <td><div className="row-actions"><button type="button" className="adjust-button" onClick={() => openJobDetails(job)}>Details</button>{["queued", "downloading"].includes(job.status) && <button type="button" className="adjust-button danger" onClick={() => openJobAction(job)}>Cancel & refund</button>}</div></td>
+                        <td className="job-primary" data-label="Job"><strong>{job.title}</strong><span className="job-meta"><code>#{job.id.slice(0, 8)}</code><span>{label(job.platform)}</span>{job.size_bytes > 0 && <span>{formatBytes(job.size_bytes)}</span>}</span></td>
+                        <td data-label="Account"><span className="account-email">{job.user_email}</span></td>
+                        <td data-label="Status"><span className={`job-status ${job.status}`}>{label(job.status)}</span>{job.error_code && <small>{label(job.error_code)}</small>}</td>
+                        <td data-label="Format">{label(job.mode)}<span>{label(job.quality)}</span></td>
+                        <td className="credit-cell" data-label="Reserved credits"><strong>{job.quote}</strong><span>credits</span></td>
+                        <td data-label="Created"><time dateTime={job.created_at} title={dateTimeFormat.format(new Date(job.created_at))}>{formatAge(job.created_at)}</time><span>{dateFormat.format(new Date(job.created_at))}</span></td>
+                        <td data-label="Actions"><div className="row-actions"><button type="button" className="adjust-button" onClick={() => openJobDetails(job)}>Details</button></div></td>
                       </tr>
                     ))}</tbody>
                   </table>
@@ -390,7 +376,7 @@ function navigateTabs(event: ReactKeyboardEvent<HTMLDivElement>) {
                 </form>
                 <div className="account-table-wrap" tabIndex={0} role="region" aria-label="Audit table">
                   <table className="account-table audit-table"><thead><tr><th>Time</th><th>Action</th><th>Administrator</th><th>Target</th><th>Reason & details</th></tr></thead>
-                    <tbody>{auditData?.entries.map((entry) => <tr key={entry.id}><td>{dateTimeFormat.format(new Date(entry.created_at))}</td><td><strong>{label(entry.action)}</strong></td><td>{entry.actor_email || "Deleted administrator"}</td><td>{entry.target_email || entry.job_id || "—"}</td><td><strong>{entry.reason}</strong>{Object.keys(entry.details).length > 0 && <code>{JSON.stringify(entry.details)}</code>}</td></tr>)}</tbody>
+                    <tbody>{auditData?.entries.map((entry) => <tr key={entry.id}><td data-label="Time">{dateTimeFormat.format(new Date(entry.created_at))}</td><td data-label="Action"><strong>{label(entry.action)}</strong></td><td data-label="Administrator">{entry.actor_email || "Deleted administrator"}</td><td data-label="Target">{entry.target_email || entry.job_id || "—"}</td><td data-label="Reason & details"><strong>{entry.reason}</strong>{Object.keys(entry.details).length > 0 && <code>{JSON.stringify(entry.details)}</code>}</td></tr>)}</tbody>
                   </table>
                   {auditData?.entries.length === 0 && <p className="accounts-empty">No audit entries match these filters.</p>}
                 </div>
@@ -415,9 +401,9 @@ function navigateTabs(event: ReactKeyboardEvent<HTMLDivElement>) {
         <form onSubmit={performAction} className="adjust-inner" aria-busy={busy}>
           <button type="button" className="icon-button dialog-close" aria-label="Close action dialog" onClick={() => { actionDialog.current?.close(); setPendingAction(null); }}>×</button>
           <p className="dash-section-label">Audited action</p><h2 id="action-dialog-title">{pendingTitle}.</h2><p className="adjust-account">{pendingTarget}</p>
-          <p className="action-warning">{pendingAction?.kind === "job" ? `This requests cancellation and releases up to ${pendingAction.job.quote} reserved credits. A running extractor may take time to stop.` : "This change takes effect immediately and is recorded in the audit log."}</p>
+          <p className="action-warning">This change takes effect immediately and is recorded in the audit log.</p>
           <label htmlFor="action-reason">Reason</label><textarea id="action-reason" value={reason} onChange={(event) => setReason(event.target.value)} minLength={3} maxLength={200} required placeholder="Why is this action needed?" />
-          {error && <p className="form-error" role="alert">{error}</p>}<button className={`button full ${pendingAction?.kind === "job" || pendingAction?.action === "suspend" ? "danger-button" : "primary"}`} disabled={busy}>{busy ? "Applying action…" : pendingTitle}</button>
+          {error && <p className="form-error" role="alert">{error}</p>}<button className={`button full ${pendingAction?.action === "suspend" ? "danger-button" : "primary"}`} disabled={busy}>{busy ? "Applying action…" : pendingTitle}</button>
         </form>
       </dialog>
 
@@ -438,7 +424,6 @@ function navigateTabs(event: ReactKeyboardEvent<HTMLDivElement>) {
             <div><dt>Stored output</dt><dd>{selectedJob.size_bytes > 0 ? formatBytes(selectedJob.size_bytes) : "No stored file"}</dd></div>
             {selectedJob.error_code && <div className="job-error"><dt>Error code</dt><dd>{selectedJob.error_code}</dd></div>}
           </dl>
-          {["queued", "downloading"].includes(selectedJob.status) && <button type="button" className="button danger-button" onClick={() => openJobAction(selectedJob)}>Cancel & refund</button>}
         </div>}
       </dialog>
       <dialog ref={detailDialog} className="detail-dialog" aria-labelledby="detail-dialog-title" onCancel={() => setDetail(null)}>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Logo } from "@/components/Logo";
@@ -6,9 +7,9 @@ const documents: Record<string, { title: string; sections: Array<{ heading: stri
   terms: {
     title: "Terms & fair use",
     sections: [
-      { heading: "Media you may save", body: ["Use Latch only for public media you own, have permission to download, or are otherwise legally entitled to save. You are responsible for complying with copyright law and each source platform’s terms.", "Private, paid, DRM-protected, playlist, and live content are not supported. Do not use Latch to redistribute another creator’s work without permission."] },
+      { heading: "Media you may save", body: ["Use Latch only for public media you own, have permission to download, or are otherwise legally entitled to save. You are responsible for complying with copyright law and each source platform’s terms.", "Private, paid, DRM-protected, and live content are not supported. Public YouTube playlists are limited to 25 selected videos per job. Do not use Latch to redistribute another creator’s work without permission."] },
       { heading: "Credits", body: ["A verified account receives a one-time grant of 450 credits. Each inspection shows a fixed quote based on estimated duration, resolution, and transfer size.", "Credits are reserved when a job starts, captured only when the file is ready, and released if the job fails or is cancelled before completion. Credits have no cash value and are not sold in this release."] },
-      { heading: "Service limits", body: ["Individual items are limited to three hours and 60 GB estimated source transfer. Platform availability can change without notice. We do not promise that every public URL will remain accessible.", "Do not attempt to disrupt the service, create abusive volumes of accounts, probe non-public systems, or use the downloader as a proxy."] },
+      { heading: "Service limits", body: ["Jobs are limited to three hours and 60 GB estimated source transfer in total, including all selected playlist items. Platform availability can change without notice. We do not promise that every public URL will remain accessible.", "Do not attempt to disrupt the service, create abusive volumes of accounts, probe non-public systems, or use the downloader as a proxy."] },
     ],
   },
   privacy: {
@@ -28,6 +29,20 @@ const documents: Record<string, { title: string; sections: Array<{ heading: stri
   },
 };
 
+export function generateStaticParams() {
+  return Object.keys(documents).map((slug) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const document = documents[slug];
+  if (!document) return {};
+  return {
+    title: document.title,
+    description: document.sections[0]?.body[0],
+    alternates: { canonical: `/legal/${slug}` },
+  };
+}
 export default async function LegalPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const document = documents[slug];

@@ -25,6 +25,15 @@ export function OverviewPanel({ overview, onPeriod, onFailures }: {
         <div><dt>Period credits</dt><dd>{periodCredits.toLocaleString()}</dd><dd className="metric-note">{stats.period_credits_released} released · {stats.period_credits_adjusted >= 0 ? "+" : ""}{stats.period_credits_adjusted} adjusted</dd></div>
         <div><dt>Active jobs</dt><dd>{stats.active_jobs.toLocaleString()}</dd><dd className="metric-note">{stats.queue_depth} queued · oldest {queueAge(stats.oldest_queued_seconds)}</dd></div>
         <div><dt>Stored output</dt><dd>{formatBytes(stats.stored_bytes)}</dd><dd className="metric-note">{stats.stored_files} retained files</dd></div>
+        <div>
+          <dt>{stats.disk_scope === "storage" ? "Storage disk free" : "Scratch disk free"}</dt>
+          <dd>{stats.disk_free_bytes === null ? "Unavailable" : formatBytes(stats.disk_free_bytes)}</dd>
+          <dd className="metric-note">
+            {stats.disk_used_bytes !== null && stats.disk_total_bytes !== null
+              ? `${formatBytes(stats.disk_used_bytes)} used of ${formatBytes(stats.disk_total_bytes)}`
+              : "Filesystem capacity is not available"}
+          </dd>
+        </div>
       </dl>
 
       <section className="usage-panel usage-panel-expanded" aria-labelledby="usage-heading">

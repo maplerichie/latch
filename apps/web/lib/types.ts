@@ -25,6 +25,7 @@ export interface FormatOption {
 
 export interface MediaAsset {
   id: string;
+  title?: string;
   kind: "image" | "video";
   position: number;
   size_bytes: number;
@@ -38,7 +39,7 @@ export interface Inspection {
   canonical_url: string;
   platform: Platform;
   engine: string;
-  media_type: "video" | "image" | "mixed" | "text";
+  media_type: "video" | "image" | "mixed" | "text" | "playlist";
   title: string;
   caption: string;
   thumbnail: string | null;

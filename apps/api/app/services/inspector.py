@@ -57,8 +57,10 @@ def format_size(fmt: dict, duration: float) -> int:
 def video_score(fmt: dict, compatible: bool = False) -> tuple:
     codec = str(fmt.get("vcodec") or "")
     preference = 1 if compatible and fmt.get("ext") == "mp4" and codec.startswith(("avc", "h264")) else 0
+    direct = 1 if fmt.get("protocol") == "https" else 0
     return (
         int(fmt.get("height") or 0),
+        direct,
         preference,
         float(fmt.get("tbr") or fmt.get("vbr") or 0),
         float(fmt.get("fps") or 0),
@@ -66,7 +68,7 @@ def video_score(fmt: dict, compatible: bool = False) -> tuple:
 
 
 def audio_score(fmt: dict) -> tuple:
-    return (float(fmt.get("abr") or fmt.get("tbr") or 0), 1 if fmt.get("ext") in {"m4a", "webm"} else 0)
+    return (1 if fmt.get("protocol") == "https" else 0, float(fmt.get("abr") or fmt.get("tbr") or 0), 1 if fmt.get("ext") in {"m4a", "webm"} else 0)
 
 
 def fallback_video_bytes(duration: float, height: int) -> int:
@@ -189,8 +191,77 @@ def text_result(route: Route, info: dict, caption: str, engine: str = "yt-dlp") 
     )
 
 
+def playlist_options(entry: dict) -> dict:
+    duration = float(entry.get("duration") or 0)
+    if duration <= 0:
+        raise ValueError("Playlist item has no duration")
+    full_size = fallback_video_bytes(duration, 1080)
+    highest_size = fallback_video_bytes(duration, 4320)
+    audio_size = int(duration * 0.32 * 1_000_000 / 8)
+    return {
+        "duration_seconds": duration,
+        "video": {
+            "full_hd": {
+                "quote": video_quote(duration, 1080, full_size),
+                "estimated_bytes": full_size,
+                "height": 1080,
+                "container": "mp4",
+            },
+            "highest": {
+                "quote": video_quote(duration, 4320, highest_size),
+                "estimated_bytes": highest_size,
+                "height": 4320,
+                "container": "mkv",
+            },
+        },
+        "audio": {
+            "highest": {
+                "quote": audio_quote(duration, audio_size),
+                "estimated_bytes": audio_size,
+                "container": "m4a",
+            }
+        },
+    }
+
+
+def normalize_playlist(info: dict, route: Route, entries: list[dict]) -> InspectionData:
+    assets: list[dict] = []
+    for position, entry in enumerate(entries[: get_settings().max_playlist_items], start=1):
+        if not entry or entry.get("availability") in {"private", "subscriber_only", "needs_auth"}:
+            continue
+        try:
+            options = playlist_options(entry)
+        except ValueError:
+            continue
+        assets.append({
+            "id": str(entry.get("id") or f"video-{position}"),
+            "kind": "video",
+            "position": position,
+            "title": clean_title(entry.get("title") or f"Playlist item {position}"),
+            "duration_seconds": options["duration_seconds"],
+            "size_bytes": options["video"]["full_hd"]["estimated_bytes"],
+            "options": options,
+        })
+    if not assets:
+        raise api_error(415, "media_unavailable", "No public videos with a known duration were found in this playlist.")
+    return InspectionData(
+        canonical_url=route.canonical_url,
+        platform="youtube",
+        engine="yt-dlp",
+        media_type="playlist",
+        title=clean_title(info.get("title") or "YouTube playlist"),
+        caption=caption_from(info),
+        thumbnail=info.get("thumbnail"),
+        duration_seconds=sum(asset["duration_seconds"] for asset in assets),
+        options=assets[0]["options"],
+        assets=assets,
+    )
+
+
 def normalize_ytdlp(info: dict, route: Route) -> InspectionData:
     entries = info.get("entries") or []
+    if entries and route.content_hint == "playlist":
+        return normalize_playlist(info, route, list(entries))
     if entries and route.platform != "instagram":
         raise api_error(415, "unsupported_content", "Playlists are not supported. Paste a single media URL.")
     if info.get("is_live") or info.get("live_status") in {"is_live", "is_upcoming"}:
@@ -354,11 +425,12 @@ def inspect_real(route: Route) -> InspectionData:
     options = {
         "quiet": True,
         "no_warnings": True,
-        "noplaylist": True,
+        "noplaylist": route.content_hint != "playlist",
+        "playlistend": get_settings().max_playlist_items,
         "skip_download": True,
         "socket_timeout": 20,
         "retries": 2,
-        "extract_flat": False,
+        "extract_flat": "in_playlist" if route.content_hint == "playlist" else False,
         "ignore_no_formats_error": True,
         "cachedir": False,
     }

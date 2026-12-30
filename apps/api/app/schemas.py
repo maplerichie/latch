@@ -160,6 +160,10 @@ class AdminStatsOut(BaseModel):
     credits_used: int
     stored_files: int
     stored_bytes: int
+    disk_scope: Literal["storage", "scratch"]
+    disk_total_bytes: int | None
+    disk_used_bytes: int | None
+    disk_free_bytes: int | None
     queue_depth: int
     worker_count: int
     period_jobs: int

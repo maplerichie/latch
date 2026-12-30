@@ -52,12 +52,18 @@ def detect_route(raw_url: str) -> Route:
     engine = "yt-dlp"
 
     if platform == "youtube":
-        if host == "youtu.be":
+        if lowered.startswith("/live/"):
+            raise api_error(415, "live_unsupported", "Live streams and premieres are not supported.")
+        if "list" in query or lowered == "/playlist":
+            playlist_id = query.get("list", "").strip()
+            if not playlist_id or playlist_id.startswith("RD"):
+                raise api_error(415, "unsupported_content", "This YouTube playlist is not a bounded public playlist.")
+            valid = True
+            hint = "playlist"
+        elif host == "youtu.be":
             valid = len(path) > 1
         else:
             valid = lowered in {"/watch"} or lowered.startswith(("/shorts/", "/embed/"))
-        if "list" in query or lowered.startswith(("/playlist", "/live/")):
-            raise api_error(415, "unsupported_content", "Playlists and live streams are not supported.")
     elif platform == "tiktok":
         valid = host == "vm.tiktok.com" or host == "vt.tiktok.com" or "/video/" in lowered or lowered.startswith("/t/")
     elif platform == "instagram":
@@ -82,5 +88,8 @@ def detect_route(raw_url: str) -> Route:
     tracking = {"utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "igsh", "si", "feature"}
     clean_query = [(key, value) for key, value in parse_qsl(parsed.query, keep_blank_values=True) if key not in tracking]
     canonical_host = f"www.{platform}.com" if platform in {"douyin", "xiaohongshu"} else parsed.netloc.lower()
+    if hint == "playlist":
+        path = "/playlist"
+        clean_query = [("list", query["list"].strip())]
     canonical = urlunsplit(("https", canonical_host, path, urlencode(clean_query), ""))
     return Route(platform=platform, engine=engine, canonical_url=canonical, content_hint=hint)

@@ -1,4 +1,6 @@
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+import shutil
 from typing import Literal
 
 import redis
@@ -198,6 +200,13 @@ def overview(
     cancelled = sum(job.status == "cancelled" for job in jobs)
     completed = succeeded + failed + cancelled
     oldest_queued = db.scalar(select(func.min(DownloadJob.created_at)).where(DownloadJob.status == "queued"))
+    disk_scope = "storage" if settings.storage_backend == "local" else "scratch"
+    disk_path = Path(settings.local_storage_path if disk_scope == "storage" else settings.worker_scratch_path)
+    try:
+        disk = shutil.disk_usage(disk_path)
+        disk_total_bytes, disk_used_bytes, disk_free_bytes = disk.total, disk.used, disk.free
+    except OSError:
+        disk_total_bytes = disk_used_bytes = disk_free_bytes = None
     stats = AdminStatsOut(
         total_users=db.scalar(select(func.count()).select_from(User)) or 0,
         verified_users=db.scalar(select(func.count()).select_from(User).where(User.verified_at.is_not(None))) or 0,
@@ -208,6 +217,10 @@ def overview(
         credits_used=db.scalar(select(func.coalesce(func.sum(CreditLedger.amount), 0)).where(CreditLedger.kind == "capture")) or 0,
         stored_files=db.scalar(select(func.count()).select_from(MediaFile)) or 0,
         stored_bytes=db.scalar(select(func.coalesce(func.sum(MediaFile.size_bytes), 0))) or 0,
+        disk_scope=disk_scope,
+        disk_total_bytes=disk_total_bytes,
+        disk_used_bytes=disk_used_bytes,
+        disk_free_bytes=disk_free_bytes,
         queue_depth=0,
         worker_count=0,
         period_jobs=len(jobs),

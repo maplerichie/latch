@@ -1763,6 +1763,47 @@
             "type": "integer",
             "title": "Stored Bytes"
           },
+          "disk_scope": {
+            "type": "string",
+            "enum": [
+              "storage",
+              "scratch"
+            ],
+            "title": "Disk Scope"
+          },
+          "disk_total_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Total Bytes"
+          },
+          "disk_used_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Used Bytes"
+          },
+          "disk_free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disk Free Bytes"
+          },
           "queue_depth": {
             "type": "integer",
             "title": "Queue Depth"
@@ -1819,6 +1860,10 @@
           "credits_used",
           "stored_files",
           "stored_bytes",
+          "disk_scope",
+          "disk_total_bytes",
+          "disk_used_bytes",
+          "disk_free_bytes",
           "queue_depth",
           "worker_count",
           "period_jobs",

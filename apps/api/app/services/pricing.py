@@ -17,9 +17,9 @@ def resolution_rate(height: int) -> float:
 def validate_transfer(duration_seconds: float, size_bytes: int) -> None:
     settings = get_settings()
     if duration_seconds > settings.max_media_seconds:
-        raise api_error(413, "duration_limit", "Downloads are limited to 3 hours per item.")
+        raise api_error(413, "duration_limit", "Downloads are limited to 3 hours per job.")
     if size_bytes > settings.max_transfer_bytes:
-        raise api_error(413, "size_limit", "Downloads are limited to 60 GB per item.")
+        raise api_error(413, "size_limit", "Downloads are limited to 60 GB per job.")
 
 
 def video_quote(duration_seconds: float, height: int, size_bytes: int) -> int:
@@ -38,5 +38,5 @@ def images_quote(asset_count: int, size_bytes: int) -> int:
     if asset_count < 1 or asset_count > get_settings().max_carousel_items:
         raise api_error(413, "asset_limit", "Select between 1 and 50 image assets.")
     if size_bytes > get_settings().max_transfer_bytes:
-        raise api_error(413, "size_limit", "Downloads are limited to 60 GB per item.")
+        raise api_error(413, "size_limit", "Downloads are limited to 60 GB per job.")
     return math.ceil(2 + 0.5 * asset_count + size_bytes / 1_000_000_000)

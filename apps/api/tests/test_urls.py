@@ -31,6 +31,24 @@ def test_supported_platform_routing(url, platform):
     assert route.canonical_url.startswith("https://")
 
 
+def test_youtube_playlist_urls_are_canonicalized():
+    route = detect_route("https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=PLfixture123&utm_source=share")
+    assert route.content_hint == "playlist"
+    assert route.canonical_url == "https://www.youtube.com/playlist?list=PLfixture123"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.youtube.com/playlist",
+        "https://www.youtube.com/playlist?list=RDaqz-KE-bpKQ",
+        "https://www.youtube.com/watch?v=aqz-KE-bpKQ&list=RDMM",
+    ],
+)
+def test_rejects_empty_or_radio_playlists(url):
+    with pytest.raises(HTTPException):
+        detect_route(url)
+
 def test_xiaohongshu_canonical_url_keeps_access_token():
     route = detect_route("https://xiaohongshu.com/explore/abcdef123456?utm_source=share&xsec_token=fixture-token")
     assert route.canonical_url == "https://www.xiaohongshu.com/explore/abcdef123456?xsec_token=fixture-token"
@@ -45,7 +63,6 @@ def test_instagram_post_routes_to_gallery():
     [
         "file:///etc/passwd",
         "https://example.com/watch?v=abc",
-        "https://www.youtube.com/playlist?list=abc",
         "https://www.youtube.com/live/abc",
         "https://user:pass@youtube.com/watch?v=abc",
         "https://www.instagram.com/creator/",

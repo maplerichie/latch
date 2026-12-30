@@ -45,6 +45,9 @@ def test_admin_overview_reports_usage_accounts_and_services(client):
     assert data["stats"]["verified_users"] == 2
     assert data["stats"]["total_jobs"] == 1
     assert data["stats"]["credits_used"] == 6
+    assert data["stats"]["disk_scope"] == "storage"
+    assert data["stats"]["disk_free_bytes"] > 0
+    assert data["stats"]["disk_used_bytes"] + data["stats"]["disk_free_bytes"] == data["stats"]["disk_total_bytes"]
     assert sum(day["jobs"] for day in data["usage"]) == 1
     assert sum(day["credits"] for day in data["usage"]) == 6
     assert {item["name"] for item in data["services"]} == {

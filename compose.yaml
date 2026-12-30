@@ -93,6 +93,7 @@ services:
       MIN_FREE_DISK_BYTES: ${MIN_FREE_DISK_BYTES:-20000000000}
       SCRATCH_RESERVE_MULTIPLIER: ${SCRATCH_RESERVE_MULTIPLIER:-2.2}
       MAX_ACTIVE_JOBS: ${MAX_ACTIVE_JOBS:-2}
+      MAX_PLAYLIST_ITEMS: ${MAX_PLAYLIST_ITEMS:-25}
       HEAVY_JOB_BYTES: ${HEAVY_JOB_BYTES:-10000000000}
       HEAVY_JOB_SECONDS: ${HEAVY_JOB_SECONDS:-1800}
       WORKER_HEARTBEAT_SECONDS: ${WORKER_HEARTBEAT_SECONDS:-15}
@@ -162,14 +163,22 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
+        API_INTERNAL_URL: http://api:8000
+        S3_INTERNAL_URL: http://rustfs:9000
+    ports:
+      - "${WEB_BIND:-127.0.0.1:8080}:3000"
     environment:
       API_INTERNAL_URL: http://api:8000
+      S3_INTERNAL_URL: http://rustfs:9000
     depends_on:
       api:
         condition: service_healthy
     restart: unless-stopped
 
   caddy:
+    profiles: ["caddy"]
     image: caddy:2-alpine
     ports:
       - "${HTTP_PORT:-80}:80"

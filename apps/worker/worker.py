@@ -84,13 +84,17 @@ def safe_filename(value: str, fallback: str = "latch-download") -> str:
     return (cleaned or fallback)[:120]
 
 
-def newest_media_file(directory: Path) -> Path:
-    ignored = {".part", ".ytdl", ".json", ".description", ".tmp"}
-    files = [
+def media_files(directory: Path) -> list[Path]:
+    ignored = {".part", ".ytdl", ".json", ".description", ".tmp", ".zip"}
+    return sorted(
         path
         for path in directory.rglob("*")
         if path.is_file() and path.suffix.lower() not in ignored and not path.name.startswith("temp")
-    ]
+    )
+
+
+def newest_media_file(directory: Path) -> Path:
+    files = media_files(directory)
     if not files:
         raise RuntimeError("Downloader produced no output")
     return max(files, key=lambda path: path.stat().st_size)
@@ -108,8 +112,8 @@ def download_ytdlp(job: DownloadJob, directory: Path, selected_assets: list[dict
         "quiet": True,
         "no_warnings": True,
         "continuedl": True,
-        "retries": 3,
-        "fragment_retries": 3,
+        "retries": 5,
+        "fragment_retries": 5,
         "socket_timeout": 30,
         "cachedir": False,
         "restrictfilenames": True,
@@ -119,16 +123,20 @@ def download_ytdlp(job: DownloadJob, directory: Path, selected_assets: list[dict
         options["cookiefile"] = settings.instagram_cookie_file
     if selected_assets:
         options["noplaylist"] = False
-        options["playlist_items"] = str(selected_assets[0]["position"])
+        options["playlist_items"] = ",".join(str(asset["position"]) for asset in selected_assets)
+        if len(selected_assets) > 1:
+            options["outtmpl"] = str(directory / "%(playlist_index)02d-%(title).80B-%(id)s.%(ext)s")
 
     if job.mode == "audio":
-        options["format"] = "bestaudio/best"
+        options["format"] = "bestaudio[protocol^=https]/bestaudio/best"
         options["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "best"}]
     elif job.quality == "highest":
-        options["format"] = "bestvideo+bestaudio/best"
+        options["format"] = "bestvideo[protocol^=https]+bestaudio[protocol^=https]/bestvideo+bestaudio/best"
         options["merge_output_format"] = "mkv"
     else:
         options["format"] = (
+            "bestvideo[height<=1080][ext=mp4][protocol^=https]+bestaudio[ext=m4a][protocol^=https]/"
+            "bestvideo[height<=1080][protocol^=https]+bestaudio[protocol^=https]/"
             "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/"
             "bestvideo[height<=1080]+bestaudio/best[height<=1080]"
         )
@@ -156,7 +164,9 @@ def download_ytdlp(job: DownloadJob, directory: Path, selected_assets: list[dict
         now = time.monotonic()
         if now - last_update > 0.5 and update.get("status") == "downloading":
             total = update.get("total_bytes") or update.get("total_bytes_estimate") or 0
-            fraction = min(update.get("downloaded_bytes", 0) / total, 1) if total else 0
+            fraction = min(sum(downloaded_by_file.values()) / job.estimated_bytes, 1) if job.estimated_bytes else 0
+            if not fraction and total:
+                fraction = min(update.get("downloaded_bytes", 0) / total, 1)
             current.progress = 0.05 + fraction * 0.7
             current.status = "downloading"
             current.heartbeat_at = datetime.now(UTC)
@@ -167,6 +177,8 @@ def download_ytdlp(job: DownloadJob, directory: Path, selected_assets: list[dict
     try:
         with yt_dlp.YoutubeDL(options) as downloader:
             info = downloader.extract_info(job.canonical_url, download=True)
+            if len(selected_assets) > 1:
+                return make_zip(media_files(directory), directory, "latch-playlist.zip")
             requested = info.get("requested_downloads") or []
             for item in requested:
                 if item.get("filepath") and Path(item["filepath"]).is_file():
@@ -178,8 +190,10 @@ def download_ytdlp(job: DownloadJob, directory: Path, selected_assets: list[dict
         db.close()
 
 
-def make_zip(paths: list[Path], directory: Path) -> Path:
-    output = directory / "latch-images.zip"
+def make_zip(paths: list[Path], directory: Path, filename: str = "latch-images.zip") -> Path:
+    if not paths:
+        raise RuntimeError("Downloader produced no output")
+    output = directory / filename
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for index, path in enumerate(paths, start=1):
             archive.write(path, arcname=f"{index:02d}-{safe_filename(path.name)}")

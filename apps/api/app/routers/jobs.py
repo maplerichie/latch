@@ -16,7 +16,7 @@ from app.models import CreditAccount, CreditLedger, DownloadJob, Inspection, Med
 from app.schemas import CreditEntryOut, CreditOut, JobCreate, JobOut, MediaFileOut
 from app.services.capacity import CapacityUnavailable, ensure_job_admission
 from app.services.credits import capture, release, reserve
-from app.services.pricing import images_quote
+from app.services.pricing import images_quote, validate_transfer
 from app.services.rate_limit import rate_limit
 from app.services.security import aware, get_current_user, get_verified_user
 from app.services.storage import LocalStorage, get_storage
@@ -97,7 +97,7 @@ def select_job_configuration(inspection: Inspection, payload: JobCreate) -> tupl
         by_id = {str(asset["id"]): asset for asset in assets}
         if any(asset_id not in by_id for asset_id in payload.asset_ids):
             raise api_error(400, "invalid_asset_selection", "The selected media items are invalid.")
-        selected = [by_id[asset_id] for asset_id in payload.asset_ids]
+        selected = [by_id[asset_id] for asset_id in dict.fromkeys(payload.asset_ids)]
 
     if payload.mode == "images":
         images = [asset for asset in assets if asset.get("kind") == "image"]
@@ -108,6 +108,19 @@ def select_job_configuration(inspection: Inspection, payload: JobCreate) -> tupl
         return "gallery-dl", [str(asset["id"]) for asset in selected], images_quote(len(selected), size), size, None
 
     options = inspection.options
+    if inspection.media_type == "playlist":
+        selected = selected or [asset for asset in assets if asset.get("kind") == "video"]
+        if not selected or any(asset.get("kind") != "video" or not asset.get("options") for asset in selected):
+            raise api_error(400, "invalid_asset_selection", "Select at least one playlist video.")
+        quality = "highest" if payload.mode == "audio" else payload.quality
+        choices = [asset["options"].get(payload.mode, {}).get(quality) for asset in selected]
+        if any(choice is None for choice in choices):
+            raise api_error(400, "mode_unavailable", "That format is not available for every selected item.")
+        quote = sum(int(choice["quote"]) for choice in choices if choice)
+        estimated_bytes = sum(int(choice["estimated_bytes"]) for choice in choices if choice)
+        duration_seconds = sum(float(asset["options"].get("duration_seconds") or 0) for asset in selected) or None
+        validate_transfer(duration_seconds or 0, estimated_bytes)
+        return "yt-dlp", [str(asset["id"]) for asset in selected], quote, estimated_bytes, duration_seconds
     if selected:
         if len(selected) != 1 or selected[0].get("kind") != "video" or not selected[0].get("options"):
             raise api_error(400, "invalid_asset_selection", "Select one video item for video or audio mode.")

@@ -669,6 +669,17 @@ export interface components {
             stored_files: number;
             /** Stored Bytes */
             stored_bytes: number;
+            /**
+             * Disk Scope
+             * @enum {string}
+             */
+            disk_scope: "storage" | "scratch";
+            /** Disk Total Bytes */
+            disk_total_bytes: number | null;
+            /** Disk Used Bytes */
+            disk_used_bytes: number | null;
+            /** Disk Free Bytes */
+            disk_free_bytes: number | null;
             /** Queue Depth */
             queue_depth: number;
             /** Worker Count */

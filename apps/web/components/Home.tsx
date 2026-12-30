@@ -14,6 +14,15 @@ import { AdSlot } from "@/components/AdSlot";
 
 type Submission = { mode: Mode; quality: Quality; assetIds: string[] };
 
+const support = [
+  { name: "YouTube", types: ["Videos and Shorts", "Audio", "Playlists up to 25 videos"] },
+  { name: "TikTok", types: ["Videos", "Audio"] },
+  { name: "Instagram", types: ["Reels and videos", "Posts and carousels", "Stories with account cookies"] },
+  { name: "Facebook", types: ["Videos and Reels", "Audio"] },
+  { name: "X / Twitter", types: ["Videos", "Audio", "Text posts"] },
+  { name: "Douyin", types: ["Videos", "Audio"] },
+  { name: "XiaoHongShu", types: ["Videos", "Audio"] },
+];
 export function Home() {
   const [url, setUrl] = useState("");
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -151,17 +160,6 @@ export function Home() {
     }
   }
 
-  async function cancel() {
-    if (!job) return;
-    try {
-      const updated = await api<Job>(`/jobs/${job.id}/cancel`, { method: "POST" });
-      setJob(updated);
-      loadAccount();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not cancel this download.");
-    }
-  }
-
   function reset() {
     setJob(null);
     setInspection(null);
@@ -193,7 +191,7 @@ export function Home() {
 
       <main className={inspection || job ? "has-media" : undefined}>
         <section className="hero">
-          {inspection || job ? <h1 className="sr-only">Download media</h1> : <div className="hero-copy"><h1>Paste a link.</h1></div>}
+          <h1 className="sr-only">{inspection || job ? "Download media" : "Latch social media downloader"}</h1>
           <div className="paste-wrap">
             <form className={`paste-form${inspection || job ? " has-reset" : ""}`} onSubmit={inspect} aria-busy={busy}>
               <label className="sr-only" htmlFor="media-url">Media link</label>
@@ -203,7 +201,7 @@ export function Home() {
                   type="url"
                   value={url}
                   onChange={(event) => setUrl(event.target.value)}
-                  placeholder="https://www.youtube.com/watch?v=…"
+                  placeholder="Paste a link"
                   required
                   autoComplete="off"
                   disabled={busy}
@@ -222,12 +220,43 @@ export function Home() {
           </div>
         </section>
 
-        {!inspection && !job && <div className="platform-strip" role="group" aria-label="Supported platforms">
-          {['YouTube', 'TikTok', 'Instagram', 'Facebook', 'X / Twitter', 'Douyin', 'XiaoHongShu'].map((name) => <strong key={name}>{name}</strong>)}
-        </div>}
+        {!inspection && !job && (
+          <section className="support-section" aria-labelledby="support-heading">
+            <div className="support-intro">
+              <h2 id="support-heading">Support</h2>
+              <p>Save public media you have permission to download, in the formats listed for each platform.</p>
+            </div>
+            <div className="support-grid">
+              {support.map((platform) => (
+                <div className="support-platform" key={platform.name}>
+                  <h3>{platform.name}</h3>
+                  <ul>{platform.types.map((type) => <li key={type}>{type}</li>)}</ul>
+                </div>
+              ))}
+            </div>
+            <p className="support-note">Source availability and platform restrictions apply. Live streams, private media, and auto-generated YouTube radio playlists are not supported.</p>
+          </section>
+        )}
+        {!inspection && !job && (
+          <section className="home-faq" aria-labelledby="faq-heading">
+            <h2 id="faq-heading">Common questions</h2>
+            <details>
+              <summary>How do YouTube playlist downloads work?</summary>
+              <p>Paste a public playlist link, choose up to 25 videos, and select video or audio. Latch quotes the selected items together and creates a ZIP when more than one item is downloaded.</p>
+            </details>
+            <details>
+              <summary>How are credits handled?</summary>
+              <p>The fixed quote appears before a job starts. Credits are reserved at submission, captured only after the file is ready, and released if the job fails.</p>
+            </details>
+            <details>
+              <summary>Can I download any post?</summary>
+              <p>Only download media you own or have permission to save. Private, live, DRM-protected, unavailable, and excessively large media are rejected.</p>
+            </details>
+          </section>
+        )}
         {!inspection && !job && <AdSlot placement="home" config={ads} />}
 
-        {job ? <JobView job={job} ads={ads} onCancel={cancel} onReset={reset} /> : inspection && (
+        {job ? <JobView job={job} ads={ads} onReset={reset} /> : inspection && (
           <MediaResult
             key={inspection.id}
             ads={ads}

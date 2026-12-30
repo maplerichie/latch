@@ -14,7 +14,8 @@ def video_info():
         "formats": [
             {"format_id": "720-mp4", "ext": "mp4", "vcodec": "avc1.123", "acodec": "none", "height": 720, "tbr": 2000, "filesize": 100_000_000},
             {"format_id": "1080-webm", "ext": "webm", "vcodec": "vp9", "acodec": "none", "height": 1080, "tbr": 4000, "filesize": 300_000_000},
-            {"format_id": "1080-mp4", "ext": "mp4", "vcodec": "avc1.123", "acodec": "none", "height": 1080, "tbr": 4500, "filesize": 330_000_000},
+            {"format_id": "1080-mp4", "ext": "mp4", "protocol": "https", "vcodec": "avc1.123", "acodec": "none", "height": 1080, "tbr": 4500, "filesize": 330_000_000},
+            {"format_id": "1080-hls", "ext": "mp4", "protocol": "m3u8_native", "vcodec": "avc1.123", "acodec": "none", "height": 1080, "tbr": 9000, "filesize": 660_000_000},
             {"format_id": "2160-webm", "ext": "webm", "vcodec": "vp9", "acodec": "none", "height": 2160, "tbr": 18000, "filesize": 1_350_000_000},
             {"format_id": "audio", "ext": "m4a", "vcodec": "none", "acodec": "mp4a.40.2", "abr": 128, "filesize": 12_000_000},
         ],
@@ -29,6 +30,21 @@ def test_full_hd_prefers_highest_resolution_then_compatibility():
     assert result.options["video"]["highest"]["format_id"] == "2160-webm"
     assert result.options["audio"]["highest"]["container"] == "m4a"
 
+
+def test_playlist_normalizes_bounded_video_assets():
+    entries = [
+        {"id": f"video-{index}", "title": f"Playlist video {index}", "duration": 60 * index, "formats": video_info()["formats"]}
+        for index in range(1, 4)
+    ]
+    result = normalize_ytdlp(
+        {"id": "PLfixture", "title": "Public playlist", "description": "Three videos", "entries": entries},
+        detect_route("https://www.youtube.com/playlist?list=PLfixture"),
+    )
+    assert result.media_type == "playlist"
+    assert result.duration_seconds == 360
+    assert [asset["position"] for asset in result.assets] == [1, 2, 3]
+    assert result.assets[1]["title"] == "Playlist video 2"
+    assert result.options["video"]["full_hd"]["container"] == "mp4"
 
 def test_caption_preserves_line_breaks():
     info = {**video_info(), "description": "First line\r\nSecond line  \n\nThird line"}
