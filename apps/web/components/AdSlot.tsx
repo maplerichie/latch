@@ -25,7 +25,13 @@ export function AdSlot({ placement, config }: { placement: AdPlacement; config: 
     }
   }, [enabled]);
 
-  if (!enabled) return null;
+  if (!enabled) {
+    return (
+      <aside className={`ad-slot ad-placeholder ad-${placement}`} aria-label="Advertisement placeholder" data-ad-placement={placement}>
+        Advertise here
+      </aside>
+    );
+  }
   return (
     <aside className={`ad-slot ad-${placement}`} aria-label="Advertisement" data-ad-placement={placement}>
       <span className="ad-label">Advertisement</span>

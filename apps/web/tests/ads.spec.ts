@@ -57,12 +57,14 @@ test("configured AdSense units appear at each workflow placement", async ({ page
   await expect(page.locator('[data-ad-placement="history"] ins')).toHaveAttribute("data-ad-slot", "history-slot");
 });
 
-test("disabled ads render no slots or third-party script", async ({ page }) => {
+test("disabled ads render a local placeholder and no third-party script", async ({ page }) => {
   const adRequests: string[] = [];
   page.on("request", (request) => {
     if (request.url().includes("googlesyndication.com")) adRequests.push(request.url());
   });
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.locator(".ad-slot")).toHaveCount(0);
+  await expect(page.locator(".ad-slot")).toHaveCount(1);
+  await expect(page.locator(".ad-slot")).toHaveText("Advertise here");
+  await expect(page.locator(".adsbygoogle")).toHaveCount(0);
   expect(adRequests).toEqual([]);
 });

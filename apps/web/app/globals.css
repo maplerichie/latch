@@ -72,30 +72,15 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
 main:not(.has-media) { max-width: none; min-height: calc(100vh - 162px); padding: 0; }
 .hero { width: 100%; margin: 0; }
 main:not(.has-media) .hero {
-  min-height: 520px;
-  padding: 78px max(32px, calc((100vw - 1116px) / 2)) 82px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(360px, .75fr);
-  align-items: end;
-  gap: clamp(44px, 6vw, 92px);
+  padding: 46px max(32px, calc((100vw - 1116px) / 2)) 48px;
   background: var(--cobalt);
-  color: var(--paper);
 }
-.hero-statement { min-width: 0; }
-.hero-title {
-  margin: 0;
-  max-width: 760px;
-  font-size: clamp(62px, 6.7vw, 104px);
-  font-weight: 780;
-  line-height: .92;
-  letter-spacing: -.068em;
-}
-.hero-statement > p { max-width: 36ch; margin: 30px 0 0; color: #eef1ff; font-size: 17px; line-height: 1.55; }
 .paste-wrap { min-width: 0; }
+main:not(.has-media) .paste-wrap { width: min(100%, 880px); margin: 0 auto; }
 .paste-form { display: grid; grid-template-columns: minmax(0, 1fr) 148px; gap: 8px; padding: 7px; background: var(--paper); border: 1px solid #d5dce6; box-shadow: 0 10px 35px rgba(37, 53, 78, .06); border-radius: 12px; }
 .paste-form.has-reset { grid-template-columns: minmax(0, 1fr) 148px auto; }
 .paste-form:focus-within { border-color: var(--cobalt); box-shadow: 0 0 0 3px #e4eaff; }
-main:not(.has-media) .paste-form { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; border: 0; border-radius: 5px; box-shadow: none; }
+main:not(.has-media) .paste-form { grid-template-columns: minmax(0, 1fr) 160px; gap: 10px; padding: 10px; border: 0; border-radius: 5px; box-shadow: none; }
 main:not(.has-media) .paste-form:focus-within { box-shadow: 0 0 0 4px rgba(244, 211, 94, .55); }
 .url-row { min-width: 0; display: flex; align-items: center; border-radius: 7px; }
 main:not(.has-media) .url-row { border: 1px solid #c8d1de; border-radius: 3px; }
@@ -105,7 +90,7 @@ main:not(.has-media) .url-row input { height: 62px; padding: 0 15px; font-size: 
 .paste-button { flex: 0 0 auto; height: 36px; margin-right: 6px; padding: 0 9px; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--cobalt-dark); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; }
 .paste-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .inspect-button { width: 100%; height: 54px; padding: 0 18px; }
-main:not(.has-media) .inspect-button { height: 58px; border-radius: 3px; background: var(--signal); color: var(--ink); font-size: 16px; }
+main:not(.has-media) .inspect-button { height: 62px; border-radius: 3px; background: var(--signal); color: var(--ink); font-size: 16px; }
 main:not(.has-media) .inspect-button:hover:not(:disabled) { background: #e8c84d; }
 main:not(.has-media) .inspect-button:focus-visible { outline-color: var(--ink); }
 .new-link-button { align-self: stretch; margin-left: 1px; padding: 0 18px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--slate); font-size: 13px; font-weight: 650; white-space: nowrap; }
@@ -130,6 +115,7 @@ main:not(.has-media) .inspect-button:focus-visible { outline-color: var(--ink); 
 .ad-slot { width: 100%; margin: 24px auto 0; padding: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; }
 main:not(.has-media) > .ad-slot { width: min(1116px, calc(100% - 64px)); margin-bottom: 64px; }
 .ad-label { display: block; margin-bottom: 8px; color: var(--slate); font-size: 10px; }
+.ad-slot.ad-placeholder { min-height: 96px; padding: 0; border: 1px solid var(--line); background: var(--paper); color: var(--slate); display: grid; place-items: center; font-size: 14px; }
 .adsbygoogle { display: block; min-height: 90px; }
 .job-section .ad-slot, .account-inner .ad-slot { margin-top: 20px; }
 
@@ -290,15 +276,6 @@ footer nav { margin-left: auto; display: flex; gap: 22px; font-size: 12px; }
 .verify-page p { color: var(--slate); }
 
 @media (max-width: 1000px) {
-  main:not(.has-media) .hero {
-    min-height: 0;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 46px;
-  }
-  .hero-title { max-width: 780px; font-size: clamp(64px, 10vw, 92px); }
-  .hero-statement > p { margin-top: 24px; }
-  main:not(.has-media) .paste-wrap { width: min(100%, 640px); }
   .support-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .support-platform { min-height: 170px; }
 }
@@ -316,10 +293,8 @@ footer nav { margin-left: auto; display: flex; gap: 22px; font-size: 12px; }
   .account-button > span { display: none; }
   main { padding: 0 20px; }
   main:not(.has-media) { min-height: calc(100svh - 140px); padding: 0; }
-  main:not(.has-media) .hero { padding: 54px 20px 58px; gap: 36px; }
-  .hero-title { font-size: clamp(50px, 14vw, 74px); line-height: .95; }
-  .hero-statement > p { margin-top: 22px; font-size: 15px; }
-  main:not(.has-media) .paste-form { padding: 10px; gap: 10px; }
+  main:not(.has-media) .hero { padding: 30px 20px 32px; }
+  main:not(.has-media) .paste-form { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 10px; }
   main:not(.has-media) .url-row input { height: 54px; padding: 0 10px; font-size: 14px; }
   main:not(.has-media) .inspect-button { height: 54px; font-size: 15px; }
   .paste-form { grid-template-columns: minmax(0, 1fr) 108px; gap: 5px; padding: 5px; }

@@ -191,16 +191,7 @@ export function Home() {
 
       <main className={inspection || job ? "has-media" : undefined}>
         <section className="hero">
-          {inspection || job ? (
-            <h1 className="sr-only">Download media</h1>
-          ) : (
-            <div className="hero-statement">
-              <h1 className="hero-title" aria-label="Latch social media downloader">
-                <span aria-hidden="true">Off the feed.<br />On your drive.</span>
-              </h1>
-              <p>Paste a public link. Choose a format. Download the file.</p>
-            </div>
-          )}
+          <h1 className="sr-only">{inspection || job ? "Download media" : "Latch social media downloader"}</h1>
           <div className="paste-wrap">
             <form className={`paste-form${inspection || job ? " has-reset" : ""}`} onSubmit={inspect} aria-busy={busy}>
               <label className="sr-only" htmlFor="media-url">Media link</label>
