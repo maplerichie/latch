@@ -191,7 +191,16 @@ export function Home() {
 
       <main className={inspection || job ? "has-media" : undefined}>
         <section className="hero">
-          <h1 className="sr-only">{inspection || job ? "Download media" : "Latch social media downloader"}</h1>
+          {inspection || job ? (
+            <h1 className="sr-only">Download media</h1>
+          ) : (
+            <div className="hero-statement">
+              <h1 className="hero-title" aria-label="Latch social media downloader">
+                <span aria-hidden="true">Off the feed.<br />On your drive.</span>
+              </h1>
+              <p>Paste a public link. Choose a format. Download the file.</p>
+            </div>
+          )}
           <div className="paste-wrap">
             <form className={`paste-form${inspection || job ? " has-reset" : ""}`} onSubmit={inspect} aria-busy={busy}>
               <label className="sr-only" htmlFor="media-url">Media link</label>
@@ -224,7 +233,6 @@ export function Home() {
           <section className="support-section" aria-labelledby="support-heading">
             <div className="support-intro">
               <h2 id="support-heading">Support</h2>
-              <p>Save public media you have permission to download, in the formats listed for each platform.</p>
             </div>
             <div className="support-grid">
               {support.map((platform) => (
@@ -234,24 +242,25 @@ export function Home() {
                 </div>
               ))}
             </div>
-            <p className="support-note">Source availability and platform restrictions apply. Live streams, private media, and auto-generated YouTube radio playlists are not supported.</p>
           </section>
         )}
         {!inspection && !job && (
           <section className="home-faq" aria-labelledby="faq-heading">
             <h2 id="faq-heading">Common questions</h2>
-            <details>
-              <summary>How do YouTube playlist downloads work?</summary>
-              <p>Paste a public playlist link, choose up to 25 videos, and select video or audio. Latch quotes the selected items together and creates a ZIP when more than one item is downloaded.</p>
-            </details>
-            <details>
-              <summary>How are credits handled?</summary>
-              <p>The fixed quote appears before a job starts. Credits are reserved at submission, captured only after the file is ready, and released if the job fails.</p>
-            </details>
-            <details>
-              <summary>Can I download any post?</summary>
-              <p>Only download media you own or have permission to save. Private, live, DRM-protected, unavailable, and excessively large media are rejected.</p>
-            </details>
+            <div className="faq-list">
+              <details>
+                <summary>How do YouTube playlist downloads work?</summary>
+                <p>Paste a public playlist link, choose up to 25 videos, and select video or audio. Latch quotes the selected items together and creates a ZIP when more than one item is downloaded.</p>
+              </details>
+              <details>
+                <summary>How are credits handled?</summary>
+                <p>The fixed quote appears before a job starts. Credits are reserved at submission, captured only after the file is ready, and released if the job fails.</p>
+              </details>
+              <details>
+                <summary>Can I download any post?</summary>
+                <p>Only download media you own or have permission to save. Private, live, DRM-protected, unavailable, and excessively large media are rejected.</p>
+              </details>
+            </div>
           </section>
         )}
         {!inspection && !job && <AdSlot placement="home" config={ads} />}
